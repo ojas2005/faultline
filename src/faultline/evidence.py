@@ -13,3 +13,7 @@ def load_bundle(path: Path) -> Bundle:
     if len(raw) > MAX_BUNDLE_BYTES:
         raise ValueError("bundle exceeds 128 KB; narrow the incident window")
     return Bundle.model_validate_json(raw)
+
+
+def fingerprint(bundle: Bundle) -> str:
+    return hashlib.sha256(bundle.model_dump_json().encode()).hexdigest()
