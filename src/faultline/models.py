@@ -60,3 +60,11 @@ class AgentResult(StrictModel):
     analysis: Analysis
     cost_usd: float = Field(ge=0, allow_inf_nan=False)
     session_id: str | None = None
+
+
+class Investigation(StrictModel):
+    title: str
+    mode: Literal["demo", "live"]
+    bundle_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    results: list[AgentResult]
+    elapsed_seconds: float = Field(ge=0, allow_inf_nan=False)
