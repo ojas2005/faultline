@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "faultline-agents"
+version = "0.1.0"
+description = "Evidence-first incident investigation with independent Claude agents"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = ["claude-agent-sdk>=0.2.193,<0.3", "pydantic>=2.10,<3"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10", "pytest-asyncio>=0.24,<2", "ruff>=0.9,<1"]
+
+[project.scripts]
+faultline = "faultline.cli:main"
+faultline-verify = "faultline.cli:verify_main"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/faultline"]
