@@ -48,3 +48,8 @@ class Finding(StrictModel):
     supporting: list[Citation] = Field(min_length=1, max_length=10)
     contradicting: list[Citation] = Field(max_length=10)
     next_check: str = Field(min_length=1, max_length=1000)
+
+
+class Analysis(StrictModel):
+    findings: list[Finding] = Field(min_length=1, max_length=8)
+    unknowns: list[str] = Field(max_length=10)
