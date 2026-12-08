@@ -40,3 +40,11 @@ class Bundle(StrictModel):
 class Citation(StrictModel):
     evidence_id: str = Field(pattern=r"^E[0-9]{3,6}$")
     quote: str = Field(min_length=8, max_length=1000)
+
+
+class Finding(StrictModel):
+    claim: str = Field(min_length=1, max_length=1200)
+    confidence: Literal["low", "medium", "high"]
+    supporting: list[Citation] = Field(min_length=1, max_length=10)
+    contradicting: list[Citation] = Field(max_length=10)
+    next_check: str = Field(min_length=1, max_length=1000)
