@@ -35,3 +35,8 @@ class Bundle(StrictModel):
         if len(ids) != len(set(ids)):
             raise ValueError("duplicate evidence IDs")
         return self
+
+
+class Citation(StrictModel):
+    evidence_id: str = Field(pattern=r"^E[0-9]{3,6}$")
+    quote: str = Field(min_length=8, max_length=1000)
