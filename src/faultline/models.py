@@ -22,3 +22,16 @@ class Evidence(StrictModel):
         if value.utcoffset() is None:
             raise ValueError("evidence timestamps must include a timezone")
         return value
+
+
+class Bundle(StrictModel):
+    title: str = Field(min_length=1, max_length=200)
+    question: str = Field(min_length=1, max_length=1000)
+    evidence: list[Evidence] = Field(min_length=1, max_length=200)
+
+    @model_validator(mode="after")
+    def unique_ids(self):
+        ids = [e.id for e in self.evidence]
+        if len(ids) != len(set(ids)):
+            raise ValueError("duplicate evidence IDs")
+        return self
