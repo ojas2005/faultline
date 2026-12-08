@@ -17,3 +17,9 @@ def load_bundle(path: Path) -> Bundle:
 
 def fingerprint(bundle: Bundle) -> str:
     return hashlib.sha256(bundle.model_dump_json().encode()).hexdigest()
+
+
+class EvidenceStore:
+    def __init__(self, bundle: Bundle):
+        self.bundle = bundle
+        self.by_id = {e.id: e for e in bundle.evidence}
