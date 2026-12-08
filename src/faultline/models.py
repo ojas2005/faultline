@@ -53,3 +53,10 @@ class Finding(StrictModel):
 class Analysis(StrictModel):
     findings: list[Finding] = Field(min_length=1, max_length=8)
     unknowns: list[str] = Field(max_length=10)
+
+
+class AgentResult(StrictModel):
+    role: Literal["telemetry", "changes", "dependencies", "skeptic"]
+    analysis: Analysis
+    cost_usd: float = Field(ge=0, allow_inf_nan=False)
+    session_id: str | None = None
