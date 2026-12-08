@@ -23,3 +23,18 @@ class EvidenceStore:
     def __init__(self, bundle: Bundle):
         self.bundle = bundle
         self.by_id = {e.id: e for e in bundle.evidence}
+
+    def search(self, query: str) -> list[dict]:
+        terms = query.casefold().split()
+        if not terms:
+            raise ValueError("search query cannot be blank")
+        ranked = sorted(
+            self.bundle.evidence,
+            key=lambda e: sum(t in f"{e.service} {e.kind} {e.text}".casefold() for t in terms),
+            reverse=True,
+        )
+        return [
+            e.model_dump(mode="json")
+            for e in ranked
+            if any(t in f"{e.service} {e.kind} {e.text}".casefold() for t in terms)
+        ][:12]
