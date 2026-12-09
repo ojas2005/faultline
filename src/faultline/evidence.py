@@ -43,3 +43,10 @@ class EvidenceStore:
         if evidence_id not in self.by_id:
             raise ValueError(f"unknown evidence ID: {evidence_id}")
         return self.by_id[evidence_id].model_dump(mode="json")
+
+    def validate(self, analysis: Analysis) -> None:
+        for finding in analysis.findings:
+            for citation in finding.supporting + finding.contradicting:
+                evidence = self.by_id.get(citation.evidence_id)
+                if evidence is None or citation.quote not in evidence.text:
+                    raise ValueError(f"unverifiable citation: {citation.evidence_id}")
