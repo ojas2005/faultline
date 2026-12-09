@@ -76,3 +76,16 @@ def build_options(
         max_budget_usd=limits.budget_usd / len(ROLES),
         output_format={"type": "json_schema", "schema": Analysis.model_json_schema()},
     )
+
+
+def parse_result(role: str, message: ResultMessage) -> AgentResult:
+    if message.is_error or message.subtype != "success":
+        raise RuntimeError(f"{role} failed: {message.subtype}")
+    if message.structured_output is None:
+        raise RuntimeError(f"{role} returned no structured output")
+    return AgentResult(
+        role=role,
+        analysis=Analysis.model_validate(message.structured_output),
+        cost_usd=message.total_cost_usd or 0,
+        session_id=message.session_id,
+    )
