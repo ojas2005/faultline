@@ -50,3 +50,10 @@ class Limits:
 
 class Backend(Protocol):
     async def run(self, role: str, store: EvidenceStore, context: str) -> AgentResult: ...
+
+
+def build_prompt(store: EvidenceStore, context: str) -> str:
+    index = [{"id": e.id, "service": e.service, "kind": e.kind} for e in store.bundle.evidence]
+    return json.dumps(
+        {"question": store.bundle.question, "evidence_index": index, "prior_findings": context}
+    )
