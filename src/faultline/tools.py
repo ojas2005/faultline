@@ -34,3 +34,9 @@ def read_tool(store: EvidenceStore):
             return tool_response(str(exc), error=True)
 
     return read
+
+
+def evidence_server(store: EvidenceStore):
+    return create_sdk_mcp_server(
+        name="evidence", version="1.0.0", tools=[search_tool(store), read_tool(store)]
+    )
