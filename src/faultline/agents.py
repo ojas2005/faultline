@@ -89,3 +89,21 @@ def parse_result(role: str, message: ResultMessage) -> AgentResult:
         cost_usd=message.total_cost_usd or 0,
         session_id=message.session_id,
     )
+
+
+class ClaudeBackend:
+    def __init__(self, limits: Limits):
+        self.limits = limits
+
+    async def run(self, role: str, store: EvidenceStore, context: str) -> AgentResult:
+        with tempfile.TemporaryDirectory(prefix="faultline-agent-") as workspace:
+            options = build_options(role, store, self.limits, workspace)
+            result = None
+            async with asyncio.timeout(self.limits.timeout_seconds):
+                async for message in query(prompt=build_prompt(store, context), options=options):
+                    if isinstance(message, ResultMessage):
+                        result = parse_result(role, message)
+            if result is None:
+                raise RuntimeError(f"{role} ended without a result")
+            store.validate(result.analysis)
+            return result
