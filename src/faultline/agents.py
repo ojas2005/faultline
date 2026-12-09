@@ -57,3 +57,22 @@ def build_prompt(store: EvidenceStore, context: str) -> str:
     return json.dumps(
         {"question": store.bundle.question, "evidence_index": index, "prior_findings": context}
     )
+
+
+def build_options(
+    role: str, store: EvidenceStore, limits: Limits, workspace: str
+) -> ClaudeAgentOptions:
+    return ClaudeAgentOptions(
+        system_prompt=SYSTEM + "\n" + ROLES[role],
+        tools=[],
+        allowed_tools=["mcp__evidence__search", "mcp__evidence__read"],
+        mcp_servers={"evidence": evidence_server(store)},
+        setting_sources=[],
+        strict_mcp_config=True,
+        permission_mode="dontAsk",
+        cwd=workspace,
+        model=limits.model,
+        max_turns=limits.max_turns,
+        max_budget_usd=limits.budget_usd / len(ROLES),
+        output_format={"type": "json_schema", "schema": Analysis.model_json_schema()},
+    )
