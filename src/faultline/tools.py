@@ -12,3 +12,14 @@ def tool_response(value, *, error: bool = False) -> dict:
     if error:
         response["isError"] = True
     return response
+
+
+def search_tool(store: EvidenceStore):
+    @tool("search", "Search incident evidence by whitespace-separated terms", {"query": str})
+    async def search(args):
+        try:
+            return tool_response(store.search(args["query"]))
+        except ValueError as exc:
+            return tool_response(str(exc), error=True)
+
+    return search
