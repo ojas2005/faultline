@@ -38,3 +38,8 @@ class EvidenceStore:
             for e in ranked
             if any(t in f"{e.service} {e.kind} {e.text}".casefold() for t in terms)
         ][:12]
+
+    def read(self, evidence_id: str) -> dict:
+        if evidence_id not in self.by_id:
+            raise ValueError(f"unknown evidence ID: {evidence_id}")
+        return self.by_id[evidence_id].model_dump(mode="json")
