@@ -23,3 +23,14 @@ def search_tool(store: EvidenceStore):
             return tool_response(str(exc), error=True)
 
     return search
+
+
+def read_tool(store: EvidenceStore):
+    @tool("read", "Read a complete evidence record by its E-prefixed ID", {"evidence_id": str})
+    async def read(args):
+        try:
+            return tool_response(store.read(args["evidence_id"]))
+        except ValueError as exc:
+            return tool_response(str(exc), error=True)
+
+    return read
