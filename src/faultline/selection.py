@@ -12,3 +12,11 @@ def parse_boundary(value: str | None) -> datetime | None:
     if parsed.utcoffset() is None:
         raise ValueError("time boundaries must include a timezone")
     return parsed
+
+
+def validate_window(since: datetime | None, until: datetime | None) -> None:
+    for value in (since, until):
+        if value is not None and value.utcoffset() is None:
+            raise ValueError("time boundaries must include a timezone")
+    if since is not None and until is not None and since > until:
+        raise ValueError("since must not be after until")
