@@ -13,3 +13,16 @@ MAX_ARTIFACT_BYTES = 2_000_000
 
 def artifact_digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def read_artifact(directory: Path, name: str) -> bytes:
+    if name not in (*ARTIFACTS, "manifest.json"):
+        raise ValueError("unexpected artifact name")
+    path = directory / name
+    if path.is_symlink():
+        raise ValueError(f"artifact must not be a symlink: {name}")
+    with path.open("rb") as stream:
+        data = stream.read(MAX_ARTIFACT_BYTES + 1)
+    if len(data) > MAX_ARTIFACT_BYTES:
+        raise ValueError(f"artifact exceeds size limit: {name}")
+    return data
