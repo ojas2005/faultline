@@ -26,3 +26,15 @@ def read_artifact(directory: Path, name: str) -> bytes:
     if len(data) > MAX_ARTIFACT_BYTES:
         raise ValueError(f"artifact exceeds size limit: {name}")
     return data
+
+
+def build_manifest(payloads: dict[str, bytes], run: Investigation) -> dict:
+    if set(payloads) != set(ARTIFACTS):
+        raise ValueError("artifact payload set is incomplete")
+    return {
+        "version": 1,
+        "bundle_sha256": run.bundle_sha256,
+        "mode": run.mode,
+        "files": {name: artifact_digest(data) for name, data in payloads.items()},
+        "notice": "Hashes detect accidental edits; causal claims require human review.",
+    }
