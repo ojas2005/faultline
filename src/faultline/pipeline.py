@@ -37,3 +37,21 @@ def skeptic_context(results: list[AgentResult]) -> str:
     return json.dumps(
         [{"role": r.role, "analysis": r.analysis.model_dump(mode="json")} for r in results]
     )
+
+
+async def investigate(
+    bundle: Bundle, backend: Backend, *, mode: str, event: Callable[[str], None] = lambda _: None
+) -> Investigation:
+    if mode not in {"demo", "live"}:
+        raise ValueError("mode must be demo or live")
+    started = time.monotonic()
+    store = EvidenceStore(bundle)
+    results = await run_specialists(store, backend, event)
+    results.append(await run_stage("skeptic", store, backend, skeptic_context(results), event))
+    return Investigation(
+        title=bundle.title,
+        mode=mode,
+        bundle_sha256=fingerprint(bundle),
+        results=results,
+        elapsed_seconds=round(time.monotonic() - started, 3),
+    )
