@@ -20,3 +20,13 @@ async def run_stage(
     store.validate(result.analysis)
     event(f"{role}:validated")
     return result
+
+
+async def run_specialists(
+    store: EvidenceStore, backend: Backend, event: Callable[[str], None]
+) -> list[AgentResult]:
+    async with asyncio.TaskGroup() as group:
+        tasks = [
+            group.create_task(run_stage(role, store, backend, "", event)) for role in SPECIALISTS
+        ]
+    return [task.result() for task in tasks]
