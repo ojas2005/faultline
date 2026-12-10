@@ -35,3 +35,19 @@ def coverage_warnings(bundle: Bundle) -> list[str]:
     if len({e.timestamp for e in bundle.evidence}) == 1:
         warnings.append("Only one observation time; onset and recovery cannot be compared.")
     return warnings
+
+
+def inspect_bundle(bundle: Bundle) -> dict:
+    times = sorted(e.timestamp for e in bundle.evidence)
+    return {
+        "title": bundle.title,
+        "bundle_sha256": fingerprint(bundle),
+        "records": len(bundle.evidence),
+        "services": dict(sorted(Counter(e.service for e in bundle.evidence).items())),
+        "kinds": dict(sorted(Counter(e.kind for e in bundle.evidence).items())),
+        "start": times[0].isoformat(),
+        "end": times[-1].isoformat(),
+        "duration_seconds": (times[-1] - times[0]).total_seconds(),
+        "warnings": coverage_warnings(bundle),
+        "sensitive_records": sensitive_records(bundle),
+    }
