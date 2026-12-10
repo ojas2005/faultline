@@ -38,3 +38,29 @@ def build_manifest(payloads: dict[str, bytes], run: Investigation) -> dict:
         "files": {name: artifact_digest(data) for name, data in payloads.items()},
         "notice": "Hashes detect accidental edits; causal claims require human review.",
     }
+
+
+def verify_artifacts(directory: Path) -> dict:
+    manifest = json.loads(read_artifact(directory, "manifest.json"))
+    if manifest.get("version") != 1 or set(manifest.get("files", {})) != set(ARTIFACTS):
+        raise ValueError("unsupported or incomplete manifest")
+    for name in ARTIFACTS:
+        if artifact_digest(read_artifact(directory, name)) != manifest["files"][name]:
+            raise ValueError(f"artifact hash mismatch: {name}")
+    bundle = load_bundle(directory / "evidence.json")
+    run = Investigation.model_validate_json(read_artifact(directory, "investigation.json"))
+    if fingerprint(bundle) != run.bundle_sha256 or run.bundle_sha256 != manifest["bundle_sha256"]:
+        raise ValueError("evidence fingerprint mismatch")
+    if run.mode != manifest["mode"] or run.title != bundle.title:
+        raise ValueError("artifact metadata mismatch")
+    if [r.role for r in run.results] != ["telemetry", "changes", "dependencies", "skeptic"]:
+        raise ValueError("incomplete or reordered agent results")
+    store = EvidenceStore(bundle)
+    for result in run.results:
+        store.validate(result.analysis)
+    return {
+        "valid": True,
+        "mode": run.mode,
+        "bundle_sha256": run.bundle_sha256,
+        "files_verified": len(ARTIFACTS),
+    }
