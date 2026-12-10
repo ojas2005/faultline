@@ -24,3 +24,14 @@ def sensitive_records(bundle: Bundle) -> list[dict]:
             if pattern.search(text):
                 hits.append({"record_id": record_id, "category": category})
     return hits
+
+
+def coverage_warnings(bundle: Bundle) -> list[str]:
+    kinds = {e.kind for e in bundle.evidence}
+    warnings = []
+    for kind in ("metric", "log", "deployment", "topology"):
+        if kind not in kinds:
+            warnings.append(f"No {kind} evidence; related mechanisms may be untestable.")
+    if len({e.timestamp for e in bundle.evidence}) == 1:
+        warnings.append("Only one observation time; onset and recovery cannot be compared.")
+    return warnings
