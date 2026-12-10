@@ -30,3 +30,10 @@ async def run_specialists(
             group.create_task(run_stage(role, store, backend, "", event)) for role in SPECIALISTS
         ]
     return [task.result() for task in tasks]
+
+
+def skeptic_context(results: list[AgentResult]) -> str:
+    # Billing/session metadata has no bearing on causal review.
+    return json.dumps(
+        [{"role": r.role, "analysis": r.analysis.model_dump(mode="json")} for r in results]
+    )
