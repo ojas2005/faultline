@@ -85,3 +85,29 @@ def artifact_payloads(run: Investigation, bundle: Bundle) -> dict[str, bytes]:
         "investigation.json": (run.model_dump_json(indent=2) + "\n").encode("utf-8"),
         "evidence.json": (bundle.model_dump_json(indent=2) + "\n").encode("utf-8"),
     }
+
+
+def write_artifacts(parent: Path, run: Investigation, bundle: Bundle) -> Path:
+    payloads = artifact_payloads(run, bundle)
+    manifest = json.dumps(build_manifest(payloads, run), indent=2).encode("utf-8") + b"\n"
+    parent.mkdir(parents=True, exist_ok=False)
+    created = []
+    try:
+        # Manifest is the completion marker and is written last.
+        for name, data in [*payloads.items(), ("manifest.json", manifest)]:
+            path = parent / name
+            with path.open("xb") as stream:
+                created.append(path)
+                stream.write(data)
+    except BaseException:
+        for path in reversed(created):
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                pass
+        try:
+            parent.rmdir()
+        except OSError:
+            pass
+        raise
+    return parent
