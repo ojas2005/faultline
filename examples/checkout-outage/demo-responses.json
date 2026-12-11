@@ -1,0 +1,125 @@
+{
+  "telemetry": {
+    "findings": [
+      {
+        "claim": "Database connection exhaustion precedes elevated checkout errors and also affects inventory.",
+        "confidence": "high",
+        "supporting": [
+          {
+            "evidence_id": "E003",
+            "quote": "postgres active_connections=498 max_connections=500 cpu=38%"
+          },
+          {
+            "evidence_id": "E004",
+            "quote": "checkout database connection refused: remaining connection slots are reserved"
+          },
+          {
+            "evidence_id": "E005",
+            "quote": "checkout error_rate=31% p99_ms=9200 request_rate=425/s"
+          },
+          {
+            "evidence_id": "E008",
+            "quote": "inventory database connection refused: remaining connection slots are reserved"
+          }
+        ],
+        "contradicting": [],
+        "next_check": "Compare connection ownership and per-service connection counts around 10:02\u201310:05 UTC."
+      }
+    ],
+    "unknowns": [
+      "The bundle does not establish the first failing request or total affected users."
+    ]
+  },
+  "changes": {
+    "findings": [
+      {
+        "claim": "The checkout pool increase is a plausible trigger, but configured capacity is not actual connection usage.",
+        "confidence": "medium",
+        "supporting": [
+          {
+            "evidence_id": "E002",
+            "quote": "checkout v2.8 rolled out; DB_POOL_MAX changed from 10 to 80; replicas=12"
+          },
+          {
+            "evidence_id": "E003",
+            "quote": "postgres active_connections=498 max_connections=500 cpu=38%"
+          },
+          {
+            "evidence_id": "E011",
+            "quote": "Connection capacity planning must account for per-replica pools and other database clients."
+          }
+        ],
+        "contradicting": [],
+        "next_check": "Inspect actual checkout connection counts; 12 \u00d7 80 = 960 configured slots exceeds the shared limit of 500."
+      }
+    ],
+    "unknowns": [
+      "No connection attribution or controlled rollback outcome is available."
+    ]
+  },
+  "dependencies": {
+    "findings": [
+      {
+        "claim": "The shared database explains inventory impact; a payment-provider outage is less consistent with the evidence.",
+        "confidence": "medium",
+        "supporting": [
+          {
+            "evidence_id": "E007",
+            "quote": "checkout and inventory share postgres; inventory uses a separate application pool"
+          },
+          {
+            "evidence_id": "E008",
+            "quote": "inventory database connection refused: remaining connection slots are reserved"
+          }
+        ],
+        "contradicting": [
+          {
+            "evidence_id": "E006",
+            "quote": "payments provider success_rate=99.98% p99_ms=240; within baseline"
+          },
+          {
+            "evidence_id": "E012",
+            "quote": "postgres lock_waiters=0 disk_latency_ms=2 replication_lag_ms=18; within baseline"
+          }
+        ],
+        "next_check": "Inspect all PostgreSQL client pools and verify whether connection slots, rather than CPU or locks, constrained requests."
+      }
+    ],
+    "unknowns": [
+      "Other database clients may contribute to saturation."
+    ]
+  },
+  "skeptic": {
+    "findings": [
+      {
+        "claim": "Pool expansion remains a hypothesis: no completed rollback or per-client attribution proves causality.",
+        "confidence": "medium",
+        "supporting": [
+          {
+            "evidence_id": "E002",
+            "quote": "checkout v2.8 rolled out; DB_POOL_MAX changed from 10 to 80; replicas=12"
+          },
+          {
+            "evidence_id": "E003",
+            "quote": "postgres active_connections=498 max_connections=500 cpu=38%"
+          },
+          {
+            "evidence_id": "E010",
+            "quote": "checkout rollback initiated; completion status not recorded in this bundle"
+          }
+        ],
+        "contradicting": [
+          {
+            "evidence_id": "E009",
+            "quote": "payments v4.1 deployed: updated receipt text only; no database configuration changes"
+          }
+        ],
+        "next_check": "Obtain rollback completion and post-rollback error/connection metrics; compare with a per-client connection breakdown."
+      }
+    ],
+    "unknowns": [
+      "A concurrent connection leak or another client cannot yet be excluded.",
+      "A rollback request is not evidence of recovery."
+    ]
+  }
+}
