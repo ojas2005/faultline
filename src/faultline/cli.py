@@ -1,0 +1,39 @@
+import argparse
+import asyncio
+import json
+import sys
+from pathlib import Path
+
+from .agents import ClaudeBackend, Limits
+from .demo import DemoBackend
+from .evidence import load_bundle
+from .inspection import inspect_bundle
+from .integrity import verify_artifacts
+from .pipeline import investigate
+from .report import write_artifacts
+from .selection import parse_boundary, select_bundle
+
+
+def parser():
+    cli = argparse.ArgumentParser(description="Evidence-first, multi-agent incident investigation")
+    cli.add_argument("bundle", type=Path, help="JSON incident evidence bundle")
+    cli.add_argument(
+        "--out", type=Path, help="new artifact directory (required for investigations)"
+    )
+    cli.add_argument("--inspect", action="store_true", help="inspect locally without model calls")
+    cli.add_argument("--service", action="append", help="include service; may be repeated")
+    cli.add_argument(
+        "--kind", action="append", choices=["log", "metric", "deployment", "topology", "runbook"]
+    )
+    cli.add_argument("--since", help="inclusive timezone-aware ISO timestamp")
+    cli.add_argument("--until", help="inclusive timezone-aware ISO timestamp")
+    cli.add_argument(
+        "--demo-responses", type=Path, help="replay synthetic responses without API calls"
+    )
+    cli.add_argument(
+        "--budget", type=float, default=2.0, help="total approximate SDK budget in USD"
+    )
+    cli.add_argument("--timeout", type=float, default=180, help="per-agent timeout in seconds")
+    cli.add_argument("--max-turns", type=int, default=12)
+    cli.add_argument("--model", help="Claude model ID; defaults to SDK default")
+    return cli
