@@ -20,3 +20,22 @@ def timeline_lines(bundle: Bundle) -> list[str]:
             f"- {e.timestamp.isoformat()} · {inline(e.service)} · [{e.id}](#{e.id.lower()})"
         )
     return lines
+
+
+def finding_lines(finding: Finding) -> list[str]:
+    lines = [
+        f"### {inline(finding.claim)}",
+        "",
+        f"Confidence: **{finding.confidence}** (uncalibrated)",
+        "",
+    ]
+    for label, citations in [
+        ("Supports", finding.supporting),
+        ("Contradicts / qualifies", finding.contradicting),
+    ]:
+        for citation in citations:
+            lines.append(
+                f"- {label}: [{citation.evidence_id}](#{citation.evidence_id.lower()})"
+                f" — {inline(citation.quote)}"
+            )
+    return lines + ["", f"Next check: {inline(finding.next_check)}", ""]
