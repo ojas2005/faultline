@@ -39,3 +39,12 @@ def finding_lines(finding: Finding) -> list[str]:
                 f" — {inline(citation.quote)}"
             )
     return lines + ["", f"Next check: {inline(finding.next_check)}", ""]
+
+
+def agent_lines(result: AgentResult) -> list[str]:
+    lines = [f"## {inline(result.role.title())}", ""]
+    for finding in result.analysis.findings:
+        lines += finding_lines(finding)
+    if result.analysis.unknowns:
+        lines += ["Unknowns:", ""] + [f"- {inline(u)}" for u in result.analysis.unknowns]
+    return lines
