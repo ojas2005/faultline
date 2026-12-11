@@ -37,3 +37,13 @@ def parser():
     cli.add_argument("--max-turns", type=int, default=12)
     cli.add_argument("--model", help="Claude model ID; defaults to SDK default")
     return cli
+
+
+def prepare_bundle(args):
+    return select_bundle(
+        load_bundle(args.bundle),
+        services=args.service,
+        kinds=args.kind,
+        since=parse_boundary(args.since),
+        until=parse_boundary(args.until),
+    )
