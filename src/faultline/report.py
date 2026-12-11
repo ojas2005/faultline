@@ -75,3 +75,13 @@ def markdown(run: Investigation, bundle: Bundle) -> str:
         lines += [""] + agent_lines(result)
     lines += [""] + ledger_lines(bundle)
     return "\n".join(lines)
+
+
+def artifact_payloads(run: Investigation, bundle: Bundle) -> dict[str, bytes]:
+    if run.bundle_sha256 != fingerprint(bundle):
+        raise ValueError("run and evidence fingerprint do not match")
+    return {
+        "report.md": markdown(run, bundle).encode("utf-8"),
+        "investigation.json": (run.model_dump_json(indent=2) + "\n").encode("utf-8"),
+        "evidence.json": (bundle.model_dump_json(indent=2) + "\n").encode("utf-8"),
+    }
