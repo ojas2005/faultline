@@ -48,3 +48,10 @@ def agent_lines(result: AgentResult) -> list[str]:
     if result.analysis.unknowns:
         lines += ["Unknowns:", ""] + [f"- {inline(u)}" for u in result.analysis.unknowns]
     return lines
+
+
+def ledger_lines(bundle: Bundle) -> list[str]:
+    lines = ["## Evidence ledger", ""]
+    for e in bundle.evidence:
+        lines += [f"### {e.id}", "", f"Source: {inline(e.source)}", "", f"> {inline(e.text)}", ""]
+    return lines
