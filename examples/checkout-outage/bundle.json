@@ -1,0 +1,102 @@
+{
+  "title": "Checkout outage: shared database connection exhaustion",
+  "question": "What best explains the checkout and inventory failures, and what evidence would distinguish alternatives?",
+  "evidence": [
+    {
+      "id": "E001",
+      "timestamp": "2026-11-17T09:58:12Z",
+      "kind": "metric",
+      "service": "checkout",
+      "source": "prometheus/export",
+      "text": "checkout error_rate=0.2% p99_ms=180 request_rate=420/s"
+    },
+    {
+      "id": "E002",
+      "timestamp": "2026-11-17T10:02:37Z",
+      "kind": "deployment",
+      "service": "checkout",
+      "source": "deploy/events",
+      "text": "checkout v2.8 rolled out; DB_POOL_MAX changed from 10 to 80; replicas=12"
+    },
+    {
+      "id": "E003",
+      "timestamp": "2026-11-17T10:04:19Z",
+      "kind": "metric",
+      "service": "postgres",
+      "source": "prometheus/export",
+      "text": "postgres active_connections=498 max_connections=500 cpu=38%"
+    },
+    {
+      "id": "E004",
+      "timestamp": "2026-11-17T10:04:28Z",
+      "kind": "log",
+      "service": "checkout",
+      "source": "checkout/application",
+      "text": "checkout database connection refused: remaining connection slots are reserved"
+    },
+    {
+      "id": "E005",
+      "timestamp": "2026-11-17T10:05:43Z",
+      "kind": "metric",
+      "service": "checkout",
+      "source": "prometheus/export",
+      "text": "checkout error_rate=31% p99_ms=9200 request_rate=425/s"
+    },
+    {
+      "id": "E006",
+      "timestamp": "2026-11-17T10:06:14Z",
+      "kind": "metric",
+      "service": "payments",
+      "source": "prometheus/export",
+      "text": "payments provider success_rate=99.98% p99_ms=240; within baseline"
+    },
+    {
+      "id": "E007",
+      "timestamp": "2026-11-17T09:55:31Z",
+      "kind": "topology",
+      "service": "postgres",
+      "source": "service-catalog",
+      "text": "checkout and inventory share postgres; inventory uses a separate application pool"
+    },
+    {
+      "id": "E008",
+      "timestamp": "2026-11-17T10:05:16Z",
+      "kind": "log",
+      "service": "inventory",
+      "source": "inventory/application",
+      "text": "inventory database connection refused: remaining connection slots are reserved"
+    },
+    {
+      "id": "E009",
+      "timestamp": "2026-11-17T10:01:08Z",
+      "kind": "deployment",
+      "service": "payments",
+      "source": "deploy/events",
+      "text": "payments v4.1 deployed: updated receipt text only; no database configuration changes"
+    },
+    {
+      "id": "E010",
+      "timestamp": "2026-11-17T10:11:52Z",
+      "kind": "deployment",
+      "service": "checkout",
+      "source": "deploy/events",
+      "text": "checkout rollback initiated; completion status not recorded in this bundle"
+    },
+    {
+      "id": "E011",
+      "timestamp": "2026-11-17T09:50:23Z",
+      "kind": "runbook",
+      "service": "postgres",
+      "source": "runbooks/pool-sizing",
+      "text": "Connection capacity planning must account for per-replica pools and other database clients."
+    },
+    {
+      "id": "E012",
+      "timestamp": "2026-11-17T10:07:39Z",
+      "kind": "metric",
+      "service": "postgres",
+      "source": "prometheus/export",
+      "text": "postgres lock_waiters=0 disk_latency_ms=2 replication_lag_ms=18; within baseline"
+    }
+  ]
+}
