@@ -55,3 +55,23 @@ def ledger_lines(bundle: Bundle) -> list[str]:
     for e in bundle.evidence:
         lines += [f"### {e.id}", "", f"Source: {inline(e.source)}", "", f"> {inline(e.text)}", ""]
     return lines
+
+
+def markdown(run: Investigation, bundle: Bundle) -> str:
+    lines = [
+        f"# {inline(run.title)}",
+        "",
+        f"Mode: **{run.mode}**",
+        "",
+        "> Decision support: hypotheses require human review. No changes were executed.",
+        "",
+        f"Evidence fingerprint: `{run.bundle_sha256}`",
+        "",
+        f"Reported SDK cost: ${sum(r.cost_usd for r in run.results):.4f}",
+        "",
+    ]
+    lines += timeline_lines(bundle)
+    for result in run.results:
+        lines += [""] + agent_lines(result)
+    lines += [""] + ledger_lines(bundle)
+    return "\n".join(lines)
