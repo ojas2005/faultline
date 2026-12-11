@@ -47,3 +47,23 @@ def prepare_bundle(args):
         since=parse_boundary(args.since),
         until=parse_boundary(args.until),
     )
+
+
+def execute(args) -> None:
+    bundle = prepare_bundle(args)
+    if args.inspect:
+        print(json.dumps(inspect_bundle(bundle), indent=2))
+        return
+    if args.out is None:
+        raise ValueError("--out is required for an investigation")
+    if args.out.exists():
+        raise ValueError("output directory already exists; choose a new path")
+    limits = Limits(args.budget, args.timeout, args.max_turns, args.model)
+    backend = DemoBackend(args.demo_responses) if args.demo_responses else ClaudeBackend(limits)
+    mode = "demo" if args.demo_responses else "live"
+    print(f"Faultline · {mode} · {len(bundle.evidence)} evidence records", file=sys.stderr)
+    run = asyncio.run(
+        investigate(bundle, backend, mode=mode, event=lambda e: print(e, file=sys.stderr))
+    )
+    write_artifacts(args.out, run, bundle)
+    print(args.out / "report.md")
