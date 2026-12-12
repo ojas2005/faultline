@@ -44,3 +44,20 @@ async def test_parallel_failure_cancels_siblings():
     with pytest.raises(ExceptionGroup):
         await investigate(load_bundle(EXAMPLE / "bundle.json"), Broken(), mode="live")
     assert cancelled.is_set()
+
+
+async def test_invalid_citation_blocks_skeptic():
+    delegate = DemoBackend(EXAMPLE / "demo-responses.json")
+    roles = []
+
+    class Fabricates:
+        async def run(self, role, store, context):
+            roles.append(role)
+            result = await delegate.run(role, store, context)
+            if role == "changes":
+                result.analysis.findings[0].supporting[0].evidence_id = "E999"
+            return result
+
+    with pytest.raises(ExceptionGroup):
+        await investigate(load_bundle(EXAMPLE / "bundle.json"), Fabricates(), mode="live")
+    assert "skeptic" not in roles
