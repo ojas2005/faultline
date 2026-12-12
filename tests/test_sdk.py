@@ -53,3 +53,12 @@ async def test_sdk_failures(monkeypatch, kind):
         await ClaudeBackend(Limits(timeout_seconds=0.01)).run(
             "changes", EvidenceStore(load_bundle(EXAMPLE / "bundle.json")), ""
         )
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [{"budget_usd": 0}, {"budget_usd": float("nan")}, {"timeout_seconds": -1}, {"max_turns": 0}],
+)
+def test_invalid_limits(kwargs):
+    with pytest.raises(ValueError):
+        Limits(**kwargs)
