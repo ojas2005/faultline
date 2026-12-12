@@ -83,3 +83,14 @@ def main():
         for line in describe_error(exc):
             print(f"Investigation failed: {line}", file=sys.stderr)
         raise SystemExit(130 if isinstance(exc, KeyboardInterrupt) else 1) from None
+
+
+def verify_main():
+    cli = argparse.ArgumentParser(description="Verify a saved Faultline dossier locally")
+    cli.add_argument("directory", type=Path)
+    args = cli.parse_args()
+    try:
+        print(json.dumps(verify_artifacts(args.directory), indent=2))
+    except Exception as exc:
+        print(f"Verification failed: {exc}", file=sys.stderr)
+        raise SystemExit(1) from None
