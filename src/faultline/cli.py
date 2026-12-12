@@ -67,3 +67,9 @@ def execute(args) -> None:
     )
     write_artifacts(args.out, run, bundle)
     print(args.out / "report.md")
+
+
+def describe_error(exc: BaseException) -> list[str]:
+    if isinstance(exc, BaseExceptionGroup):
+        return [line for cause in exc.exceptions for line in describe_error(cause)]
+    return [f"{type(exc).__name__}: {exc}"]
