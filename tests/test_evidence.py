@@ -19,3 +19,10 @@ def test_duplicate_and_naive_time_rejected(bundle):
     data["evidence"][0]["timestamp"] = "2026-11-17T09:58:12"
     with pytest.raises(ValidationError, match="timezone"):
         Bundle.model_validate(data)
+
+
+def test_bounded_input(tmp_path):
+    path = tmp_path / "large.json"
+    path.write_bytes(b" " * 128001)
+    with pytest.raises(ValueError, match="128 KB"):
+        load_bundle(path)
