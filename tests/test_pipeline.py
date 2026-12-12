@@ -25,3 +25,22 @@ async def test_replay_and_artifacts(tmp_path):
     assert len(list(out.iterdir())) == 4
     with pytest.raises(FileExistsError):
         write_artifacts(out, run, bundle)
+
+
+async def test_parallel_failure_cancels_siblings():
+    cancelled = asyncio.Event()
+
+    class Broken:
+        async def run(self, role, store, context):
+            if role == "changes":
+                await asyncio.sleep(0)
+                raise RuntimeError("provider failed")
+            try:
+                await asyncio.sleep(60)
+            except asyncio.CancelledError:
+                cancelled.set()
+                raise
+
+    with pytest.raises(ExceptionGroup):
+        await investigate(load_bundle(EXAMPLE / "bundle.json"), Broken(), mode="live")
+    assert cancelled.is_set()
