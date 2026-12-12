@@ -35,3 +35,21 @@ async def test_sdk_contract_and_tool_restrictions(monkeypatch):
     assert opts.output_format["schema"]["additionalProperties"] is False
     assert set(opts.allowed_tools) == {"mcp__evidence__read", "mcp__evidence__search"}
     assert result.cost_usd == 0.02
+
+
+@pytest.mark.parametrize("kind", ["error", "empty", "timeout"])
+async def test_sdk_failures(monkeypatch, kind):
+    async def fake_query(**kwargs):
+        if kind == "timeout":
+            await asyncio.sleep(60)
+        if kind == "error":
+            yield SimpleNamespace(is_error=True, subtype="error_max_budget_usd")
+        if False:
+            yield None
+
+    monkeypatch.setattr(agents, "ResultMessage", SimpleNamespace)
+    monkeypatch.setattr(agents, "query", fake_query)
+    with pytest.raises((RuntimeError, TimeoutError)):
+        await ClaudeBackend(Limits(timeout_seconds=0.01)).run(
+            "changes", EvidenceStore(load_bundle(EXAMPLE / "bundle.json")), ""
+        )
