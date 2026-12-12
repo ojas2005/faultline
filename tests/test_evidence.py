@@ -1,0 +1,21 @@
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from faultline.demo import DemoBackend
+from faultline.evidence import EvidenceStore, fingerprint, load_bundle
+from faultline.models import Bundle
+
+EXAMPLE = Path(__file__).parents[1] / "examples/checkout-outage"
+
+
+def test_duplicate_and_naive_time_rejected(bundle):
+    data = bundle.model_dump(mode="json")
+    data["evidence"].append(data["evidence"][0])
+    with pytest.raises(ValidationError, match="duplicate"):
+        Bundle.model_validate(data)
+    data["evidence"].pop()
+    data["evidence"][0]["timestamp"] = "2026-11-17T09:58:12"
+    with pytest.raises(ValidationError, match="timezone"):
+        Bundle.model_validate(data)
