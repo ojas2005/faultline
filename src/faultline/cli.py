@@ -73,3 +73,13 @@ def describe_error(exc: BaseException) -> list[str]:
     if isinstance(exc, BaseExceptionGroup):
         return [line for cause in exc.exceptions for line in describe_error(cause)]
     return [f"{type(exc).__name__}: {exc}"]
+
+
+def main():
+    args = parser().parse_args()
+    try:
+        execute(args)
+    except (Exception, KeyboardInterrupt) as exc:
+        for line in describe_error(exc):
+            print(f"Investigation failed: {line}", file=sys.stderr)
+        raise SystemExit(130 if isinstance(exc, KeyboardInterrupt) else 1) from None
