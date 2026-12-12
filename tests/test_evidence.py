@@ -40,3 +40,12 @@ def test_search_and_hash(bundle):
     changed = bundle.model_copy(deep=True)
     changed.evidence[0].text += " changed"
     assert fingerprint(bundle) != fingerprint(changed)
+
+
+async def test_quotes_cannot_be_fabricated(bundle):
+    store = EvidenceStore(bundle)
+    result = await DemoBackend(EXAMPLE / "demo-responses.json").run("changes", store, "")
+    store.validate(result.analysis)
+    result.analysis.findings[0].supporting[0].quote = "fabricated quotation"
+    with pytest.raises(ValueError, match="unverifiable"):
+        store.validate(result.analysis)
