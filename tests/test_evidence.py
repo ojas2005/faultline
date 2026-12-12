@@ -26,3 +26,17 @@ def test_bounded_input(tmp_path):
     path.write_bytes(b" " * 128001)
     with pytest.raises(ValueError, match="128 KB"):
         load_bundle(path)
+
+
+def test_search_and_hash(bundle):
+    store = EvidenceStore(bundle)
+    assert store.search("DB_POOL_MAX")[0]["id"] == "E002"
+    assert store.search("unknown-term") == []
+    with pytest.raises(ValueError):
+        store.read("../../.env")
+    with pytest.raises(ValueError):
+        store.search("   ")
+    assert fingerprint(bundle) == fingerprint(bundle.model_copy(deep=True))
+    changed = bundle.model_copy(deep=True)
+    changed.evidence[0].text += " changed"
+    assert fingerprint(bundle) != fingerprint(changed)
