@@ -20,3 +20,13 @@ async def test_verify_valid(bundle, tmp_path):
         "bundle_sha256": run.bundle_sha256,
         "files_verified": 3,
     }
+
+
+@pytest.mark.parametrize("name", ["report.md", "investigation.json", "evidence.json"])
+async def test_corrupted_artifact(bundle, tmp_path, name):
+    run = await investigate(bundle, DemoBackend(EXAMPLE / "demo-responses.json"), mode="demo")
+    path = write_artifacts(tmp_path / "dossier", run, bundle)
+    with (path / name).open("ab") as stream:
+        stream.write(b"edited")
+    with pytest.raises(ValueError, match="hash mismatch"):
+        verify_artifacts(path)
