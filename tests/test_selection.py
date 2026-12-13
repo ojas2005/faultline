@@ -11,3 +11,12 @@ def test_parse_boundary_offsets():
     assert parse_boundary("2026-11-17T15:30:00+05:30") == parse_boundary("2026-11-17T10:00:00Z")
     with pytest.raises(ValueError, match="timezone"):
         parse_boundary("2026-11-17T10:00:00")
+
+
+def test_window_reversed():
+    with pytest.raises(ValueError, match="after"):
+        validate_window(
+            parse_boundary("2026-11-18T00:00:00Z"), parse_boundary("2026-11-17T00:00:00Z")
+        )
+    with pytest.raises(ValueError, match="timezone"):
+        validate_window(datetime(2026, 11, 17), None)
