@@ -21,3 +21,11 @@ def test_sensitive_metadata_never_leaks(bundle):
     assert {hit["record_id"] for hit in hits} == {"bundle", "E001"}
     assert key not in json.dumps(hits)
     assert "b" * 30 not in json.dumps(hits)
+
+
+def test_missing_coverage(bundle):
+    changed = bundle.model_copy(deep=True)
+    changed.evidence = [changed.evidence[0]]
+    warnings = coverage_warnings(changed)
+    assert any("deployment" in warning for warning in warnings)
+    assert any("one observation time" in warning for warning in warnings)
