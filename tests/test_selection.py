@@ -32,3 +32,8 @@ def test_selection_time_inclusive(bundle):
     instant = datetime(2026, 11, 17, 10, 2, 37, tzinfo=UTC)
     selected = select_bundle(bundle, since=instant, until=instant)
     assert [e.id for e in selected.evidence] == ["E002"]
+
+
+def test_empty_selection(bundle):
+    with pytest.raises(ValueError, match="no evidence"):
+        select_bundle(bundle, services=["nonexistent"])
