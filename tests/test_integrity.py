@@ -30,3 +30,16 @@ async def test_corrupted_artifact(bundle, tmp_path, name):
         stream.write(b"edited")
     with pytest.raises(ValueError, match="hash mismatch"):
         verify_artifacts(path)
+
+
+async def test_rehashed_wrong_citation(bundle, tmp_path):
+    run = await investigate(bundle, DemoBackend(EXAMPLE / "demo-responses.json"), mode="demo")
+    path = write_artifacts(tmp_path / "dossier", run, bundle)
+    run.results[0].analysis.findings[0].supporting[0].quote = "invented citation"
+    data = run.model_dump_json().encode()
+    (path / "investigation.json").write_bytes(data)
+    manifest = json.loads((path / "manifest.json").read_text())
+    manifest["files"]["investigation.json"] = artifact_digest(data)
+    (path / "manifest.json").write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="unverifiable citation"):
+        verify_artifacts(path)
