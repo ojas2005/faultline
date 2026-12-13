@@ -10,3 +10,14 @@ def test_inspection_summary(bundle):
     assert summary["duration_seconds"] == 1289
     assert summary["warnings"] == []
     assert summary["sensitive_records"] == []
+
+
+def test_sensitive_metadata_never_leaks(bundle):
+    changed = bundle.model_copy(deep=True)
+    key = "sk-ant-" + "a" * 32
+    changed.question += " " + key
+    changed.evidence[0].source = "Bearer " + "b" * 30
+    hits = sensitive_records(changed)
+    assert {hit["record_id"] for hit in hits} == {"bundle", "E001"}
+    assert key not in json.dumps(hits)
+    assert "b" * 30 not in json.dumps(hits)
