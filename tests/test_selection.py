@@ -20,3 +20,9 @@ def test_window_reversed():
         )
     with pytest.raises(ValueError, match="timezone"):
         validate_window(datetime(2026, 11, 17), None)
+
+
+def test_selection_service_kind(bundle):
+    selected = select_bundle(bundle, services=["checkout"], kinds=["deployment"])
+    assert {e.id for e in selected.evidence} == {"E002", "E010"}
+    assert len(bundle.evidence) == 12
