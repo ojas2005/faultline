@@ -43,3 +43,9 @@ async def test_rehashed_wrong_citation(bundle, tmp_path):
     (path / "manifest.json").write_text(json.dumps(manifest))
     with pytest.raises(ValueError, match="unverifiable citation"):
         verify_artifacts(path)
+
+
+async def test_manifest_payload_set(bundle):
+    run = await investigate(bundle, DemoBackend(EXAMPLE / "demo-responses.json"), mode="demo")
+    with pytest.raises(ValueError, match="incomplete"):
+        build_manifest({"report.md": b"only one file"}, run)
