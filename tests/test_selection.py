@@ -26,3 +26,9 @@ def test_selection_service_kind(bundle):
     selected = select_bundle(bundle, services=["checkout"], kinds=["deployment"])
     assert {e.id for e in selected.evidence} == {"E002", "E010"}
     assert len(bundle.evidence) == 12
+
+
+def test_selection_time_inclusive(bundle):
+    instant = datetime(2026, 11, 17, 10, 2, 37, tzinfo=UTC)
+    selected = select_bundle(bundle, since=instant, until=instant)
+    assert [e.id for e in selected.evidence] == ["E002"]
