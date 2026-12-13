@@ -49,3 +49,13 @@ async def test_manifest_payload_set(bundle):
     run = await investigate(bundle, DemoBackend(EXAMPLE / "demo-responses.json"), mode="demo")
     with pytest.raises(ValueError, match="incomplete"):
         build_manifest({"report.md": b"only one file"}, run)
+
+
+def test_symlink_and_unsafe_artifact_names(tmp_path):
+    target = tmp_path / "outside.txt"
+    target.write_text("outside")
+    (tmp_path / "report.md").symlink_to(target)
+    with pytest.raises(ValueError, match="symlink"):
+        read_artifact(tmp_path, "report.md")
+    with pytest.raises(ValueError, match="unexpected"):
+        read_artifact(tmp_path, "../outside.txt")
