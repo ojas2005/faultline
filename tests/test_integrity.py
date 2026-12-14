@@ -82,3 +82,11 @@ async def test_payload_mismatched_bundle(bundle):
     changed.evidence[0].text += " updated"
     with pytest.raises(ValueError, match="fingerprint"):
         artifact_payloads(run, changed)
+
+
+def test_markdown_escapes():
+    escaped = inline("[click](https://invalid.test)\n<script>*bold*")
+    assert escaped.startswith(r"\[click\]")
+    assert "<script>" not in escaped
+    assert "\n" not in escaped
+    assert r"\*bold\*" in escaped
