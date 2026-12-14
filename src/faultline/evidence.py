@@ -33,8 +33,11 @@ class EvidenceStore:
             key=lambda e: sum(t in f"{e.service} {e.kind} {e.text}".casefold() for t in terms),
             reverse=True,
         )
-        return [e.model_dump(mode="json") for e in ranked
-                if any(t in f"{e.service} {e.kind} {e.text}".casefold() for t in terms)][:12]
+        return [
+            e.model_dump(mode="json")
+            for e in ranked
+            if any(t in f"{e.service} {e.kind} {e.text}".casefold() for t in terms)
+        ][:12]
 
     def read(self, evidence_id: str) -> dict:
         if evidence_id not in self.by_id:
