@@ -16,3 +16,10 @@ def test_inspect_cli_no_backend(monkeypatch, capsys):
     cli.execute(args)
     output = json.loads(capsys.readouterr().out)
     assert output["services"] == {"checkout": 5}
+
+
+def test_nested_error_messages():
+    error = ExceptionGroup(
+        "outer", [ValueError("first"), ExceptionGroup("inner", [RuntimeError("second")])]
+    )
+    assert cli.describe_error(error) == ["ValueError: first", "RuntimeError: second"]
