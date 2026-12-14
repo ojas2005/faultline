@@ -9,3 +9,9 @@ async def test_search_tool_success(bundle):
     records = json.loads(result["content"][0]["text"])
     assert records[0]["id"] == "E002"
     assert not result.get("isError", False)
+
+
+async def test_read_tool_error(bundle):
+    result = await read_tool(EvidenceStore(bundle)).handler({"evidence_id": "E999"})
+    assert result["isError"] is True
+    assert "unknown evidence ID" in result["content"][0]["text"]
