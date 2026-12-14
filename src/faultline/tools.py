@@ -36,7 +36,8 @@ def read_tool(store: EvidenceStore):
     return read
 
 
-def evidence_server(store: EvidenceStore):
-    return create_sdk_mcp_server(
-        name="evidence", version="1.0.0", tools=[search_tool(store), read_tool(store)]
-    )
+def evidence_server(store: EvidenceStore, submission_tool=None):
+    tools = [search_tool(store), read_tool(store)]
+    if submission_tool is not None:
+        tools.append(submission_tool)
+    return create_sdk_mcp_server(name="evidence", version="1.0.0", tools=tools)

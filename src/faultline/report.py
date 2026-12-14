@@ -58,6 +58,7 @@ def ledger_lines(bundle: Bundle) -> list[str]:
 
 
 def markdown(run: Investigation, bundle: Bundle) -> str:
+    total_cost = run.coordinator_cost_usd + sum(r.cost_usd for r in run.results)
     lines = [
         f"# {inline(run.title)}",
         "",
@@ -67,7 +68,7 @@ def markdown(run: Investigation, bundle: Bundle) -> str:
         "",
         f"Evidence fingerprint: `{run.bundle_sha256}`",
         "",
-        f"Reported SDK cost: ${sum(r.cost_usd for r in run.results):.4f}",
+        f"Reported SDK cost: ${total_cost:.4f}",
         "",
     ]
     lines += timeline_lines(bundle)

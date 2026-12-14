@@ -2,23 +2,26 @@
 
 ## Why several agents?
 
-Independent specialist contexts reduce early anchoring on a single explanation.
-The skeptic receives all verified findings and can use the same evidence tools to
-challenge them. This separation costs four model sessions and does not guarantee
-independence in the statistical sense. The workflow is deliberately fixed: no
-recursive delegation, unbounded planning loop, or autonomous remediation.
+The live backend starts one coordinator session that discovers four native Markdown
+subagents. The coordinator requests three specialists in parallel, then a skeptic.
+The specialist conversations are separate; the skeptic receives canonical validated
+analyses through the delegation hook. Role prompts and coordinator instructions
+live in `src/faultline/agent_definitions/` and ship with the Python package.
 
 ## Trust boundaries
 
 1. Pydantic validates the input schema and timezone-aware timestamps. Reads are
    bounded before JSON parsing; the loader never follows a source field as a path.
-2. Each Claude session starts in an empty temporary working directory with no
-   project/user setting sources and no built-in tools. An in-process MCP server
-   supplies only evidence search and lookup; no outbound integrations are configured.
-3. Agents treat evidence and prior findings as untrusted data. Tool permissions use
-   `dontAsk`; only the two evidence tools are pre-approved. This does not replace
-   operating-system isolation. Use a dedicated container for untrusted deployments;
-   runtime environment variables, credentials, and organization policy remain external.
+2. The coordinator starts in a temporary directory containing only the bundled
+   `.claude/agents/*.md` definitions. `setting_sources=["project"]` enables native
+   discovery without user settings. Built-in general-purpose agents are disabled.
+3. Only the coordinator may use `Agent`; subagents may search/read the evidence and
+   submit findings. Pre-tool hooks bind submissions to the running subagent role,
+   disallow other tools and recursive/duplicate delegation, and gate the skeptic on
+   three completed, validated specialists. Hooks replace delegation prompts with
+   canonical inputs so the coordinator cannot rewrite specialist findings.
+   `dontAsk` and tool restrictions do not replace operating-system isolation;
+   environment variables, credentials, and organization policy remain external.
 4. Schema-valid agent output is checked again by the application. Every supporting
    and contrary quote must be an exact substring of its referenced evidence record.
 5. All specialists must succeed before the skeptic runs. The report preserves every
@@ -27,27 +30,28 @@ recursive delegation, unbounded planning loop, or autonomous remediation.
 ## Failure semantics
 
 Malformed inputs, duplicate IDs, invalid quotes, exhausted SDK turns/budget, missing
-structured output, and timed-out sessions fail the investigation. Concurrent specialist
-failure cancels siblings. Cancellation still depends on the SDK cleaning up its child
-process. Reports are written only after the full workflow validates, and existing
+structured output, and timed-out sessions fail the investigation. A rejected submission or invalid delegation fails the coordinator run; cleanup
+depends on the SDK cancelling its child tasks/process. The timeout bounds the entire
+live investigation, including subagents. Reports are written only after the full workflow validates, and existing
 output paths are refused. The manifest is written last as a completion marker. Failed writes attempt to remove
 files created by that call; a process crash or cleanup failure can leave partial artifacts. Exit code 1 indicates failure; Ctrl-C uses 130.
 
 ## Cost and observability
 
-The total configured budget is split into four per-session limits. Limits are SDK
-estimates, not billing guarantees. Started/validated events go to stderr; artifacts
-include session IDs, reported USD cost, elapsed time, and a normalized input digest.
-Raw hidden reasoning is neither requested nor saved. There is no resumable run
-store; failed sessions may still incur charges. Avoid rerunning until the cause of
-failure is understood.
+The configured budget covers the coordinator and its subagents together. Limits are
+SDK estimates, not billing guarantees. `--max-turns` limits the coordinator;
+`--timeout` bounds the entire live investigation. Started/validated events go to
+stderr. Aggregate cost and coordinator session ID are saved on the investigation;
+per-role costs are zero and session IDs unset, avoiding fabricated allocations.
+Raw hidden reasoning is neither requested nor saved. There is no resumable run store;
+failed sessions may still incur charges.
 
 ## Extending the project
 
 Add telemetry exporters outside the agent tool boundary, then normalize their records
 into the Bundle schema. Preserve original source references and timestamp offsets.
 Add a new analysis role only when it introduces a useful competing mechanism. Update
-the budget allocation if changing the four-session workflow. For production use,
+the coordinator prompt and hook role gates when changing the workflow. For production use,
 add redaction, identity-scoped storage, retention policies, live-model evaluation on
 labeled incidents, and stronger process isolation before connecting sensitive data.
 

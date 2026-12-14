@@ -63,6 +63,8 @@ class AgentResult(StrictModel):
 
 
 class Investigation(StrictModel):
+    coordinator_cost_usd: float = Field(default=0, ge=0)
+    coordinator_session_id: str | None = None
     title: str
     mode: Literal["demo", "live"]
     bundle_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")

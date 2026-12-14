@@ -3,7 +3,7 @@ import json
 import time
 from collections.abc import Callable
 
-from .agents import Backend
+from .agents import Backend, ClaudeBackend
 from .evidence import EvidenceStore, fingerprint
 from .models import AgentResult, Bundle, Investigation
 
@@ -46,9 +46,14 @@ async def investigate(
         raise ValueError("mode must be demo or live")
     started = time.monotonic()
     store = EvidenceStore(bundle)
-    results = await run_specialists(store, backend, event)
-    results.append(await run_stage("skeptic", store, backend, skeptic_context(results), event))
+    if isinstance(backend, ClaudeBackend):
+        results = await backend.coordinate(store, event)
+    else:
+        results = await run_specialists(store, backend, event)
+        results.append(await run_stage("skeptic", store, backend, skeptic_context(results), event))
     return Investigation(
+        coordinator_cost_usd=backend.cost_usd if isinstance(backend, ClaudeBackend) else 0,
+        coordinator_session_id=backend.session_id if isinstance(backend, ClaudeBackend) else None,
         title=bundle.title,
         mode=mode,
         bundle_sha256=fingerprint(bundle),

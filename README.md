@@ -57,11 +57,11 @@ Optionally set `--model` to a model ID available to your account. Otherwise the 
 chooses its default. The SDK launches the Claude Code runtime. Installation and live
 runs require network access. This project does not include credentials.
 
-The requested budget is divided equally across four SDK sessions. SDK cost limits
-are approximate and can be exceeded by an in-flight request; this is not a hard
-billing cap. Timeouts apply per agent: three concurrent specialists followed by one
-skeptic can take approximately twice the configured timeout plus process cleanup.
-API authentication and billing are managed by the SDK.
+The requested budget applies to the entire coordinator session, including its
+subagents. SDK cost limits are approximate and may be exceeded by an in-flight
+request. `--timeout` now bounds the whole live investigation, rather than each
+agent separately. `--max-turns` limits the coordinator's turns. API authentication
+and billing are managed by the SDK.
 
 ## How the agents collaborate
 
@@ -85,12 +85,29 @@ flowchart LR
 | Dependencies | Shared bottlenecks and propagation | Ignoring secondary service failures |
 | Skeptic | Counterevidence and discriminating checks | Consensus, missing measurements, premature recovery claims |
 
-These are four separate SDK sessions coordinated by Python, rather than model-chosen
-subagent delegation. Specialists do not see each other's findings; the skeptic sees
-all three. Each session gets its own read-only in-process MCP server, with `search`
-and `read` tools over the supplied evidence. No built-in shell, file editing, or web
-tools are exposed. The orchestrator uses `asyncio.TaskGroup` to cancel sibling runs
-when a specialist fails. It does not silently replace failures with demo responses.
+The live backend uses one Claude coordinator session with native Markdown
+subagents. Edit the five files in `src/faultline/agent_definitions/`: the coordinator
+instructions and the telemetry, changes, dependencies, and skeptic definitions.
+At startup, the app stages the four subagent files into an isolated workspace's
+`.claude/agents/` directory and enables only project settings for native discovery.
+The coordinator instructions are loaded as the main session's system prompt.
+No LangGraph or programmatic `AgentDefinition` objects are involved.
+
+The coordinator requests all three specialists concurrently, waits for their
+completion, then invokes the skeptic. Python hooks reject recursive/duplicate
+launches, submissions before all specialists have started, and an early skeptic.
+Hooks supply the original question/index to every subagent and supply the skeptic
+with the three canonical validated analyses. Specialists do not receive one
+another's findings. Each agent uses the read-only evidence `search` and `read`
+tools, plus `submit` to validate and record its analysis in Python. Invalid schema
+or citations fail the investigation; coordinator prose never becomes report input.
+Only the coordinator can delegate; shell, file editing, and web tools are unavailable.
+
+The SDK reports aggregate session cost and the coordinator session ID, saved as
+`coordinator_cost_usd` and `coordinator_session_id` in `investigation.json`.
+Per-role costs remain zero and session IDs unset because this flow does not obtain
+individual billing/session metadata. The report counts the aggregate cost once.
+Demo mode continues its local replay pipeline without launching Claude.
 
 The application builds the final dossier directly from verified findings. There is
 no extra summarizer that can introduce uncited conclusions. The skeptic's disagreement

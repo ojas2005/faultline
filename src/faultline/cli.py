@@ -33,7 +33,12 @@ def parser():
     cli.add_argument(
         "--budget", type=float, default=2.0, help="total approximate SDK budget in USD"
     )
-    cli.add_argument("--timeout", type=float, default=180, help="per-agent timeout in seconds")
+    cli.add_argument(
+        "--timeout",
+        type=float,
+        default=180,
+        help="whole coordinator investigation timeout in seconds",
+    )
     cli.add_argument("--max-turns", type=int, default=12)
     cli.add_argument("--model", help="Claude model ID; defaults to SDK default")
     return cli
