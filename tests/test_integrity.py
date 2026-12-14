@@ -74,3 +74,11 @@ async def test_write_failure_cleanup(bundle, tmp_path, monkeypatch):
     with pytest.raises(OSError, match="disk failure"):
         write_artifacts(tmp_path / "failed", run, bundle)
     assert not (tmp_path / "failed").exists()
+
+
+async def test_payload_mismatched_bundle(bundle):
+    run = await investigate(bundle, DemoBackend(EXAMPLE / "demo-responses.json"), mode="demo")
+    changed = bundle.model_copy(deep=True)
+    changed.evidence[0].text += " updated"
+    with pytest.raises(ValueError, match="fingerprint"):
+        artifact_payloads(run, changed)
