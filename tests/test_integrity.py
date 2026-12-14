@@ -59,3 +59,18 @@ def test_symlink_and_unsafe_artifact_names(tmp_path):
         read_artifact(tmp_path, "report.md")
     with pytest.raises(ValueError, match="unexpected"):
         read_artifact(tmp_path, "../outside.txt")
+
+
+async def test_write_failure_cleanup(bundle, tmp_path, monkeypatch):
+    run = await investigate(bundle, DemoBackend(EXAMPLE / "demo-responses.json"), mode="demo")
+    original_open = Path.open
+
+    def fail_on_second(path, *args, **kwargs):
+        if path.name == "investigation.json":
+            raise OSError("simulated disk failure")
+        return original_open(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", fail_on_second)
+    with pytest.raises(OSError, match="disk failure"):
+        write_artifacts(tmp_path / "failed", run, bundle)
+    assert not (tmp_path / "failed").exists()
